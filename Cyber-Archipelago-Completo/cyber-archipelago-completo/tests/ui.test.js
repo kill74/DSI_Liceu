@@ -78,3 +78,18 @@ test('cronómetro do jogador mantém o tempo final da equipa após concluir as i
  assert.equal(b,a,`o cronómetro mudou de ${a} para ${b} depois de a equipa terminar`);
  assert.equal(await ui.evaluate(`document.querySelector('#player-status')?.innerText`),'Missão concluída! Todas as ilhas conquistadas.');
 });
+
+test('feedback de resposta errada não passa para a pergunta seguinte',async t=>{
+ if(!chromium)return t.skip('Chromium não disponível');
+ const ui=await bootUi(t);
+ await ui.loginDemo();
+ await ui.evaluate(`document.querySelector('#island-list [data-island="1"]').click()`);
+ await ui.waitFor(`document.querySelector('#challenge')?.open&&!!document.querySelector('#answer-form')`);
+ await ui.evaluate(`(()=>{const r=document.querySelectorAll('input[name=option]')[0];r.checked=true;document.querySelector('#answer-form').requestSubmit();})()`);
+ await ui.waitFor(`document.querySelector('.feedback')?.innerText.includes('incorreta')`);
+ await ui.evaluate(`(()=>{const r=document.querySelectorAll('input[name=option]')[1];r.checked=true;document.querySelector('#answer-form').requestSubmit();})()`);
+ await ui.waitFor(`document.querySelector('#challenge-body')?.innerText.includes('RESPOSTA CORRETA')`);
+ await ui.evaluate(`document.querySelector('#next-q').click()`);
+ await ui.waitFor(`!!document.querySelector('#answer-form')`);
+ assert.equal(await ui.evaluate(`document.querySelector('.feedback')?.innerText??''`),'','feedback antigo visível na pergunta seguinte');
+});
