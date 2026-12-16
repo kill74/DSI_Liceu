@@ -50,3 +50,20 @@ test('alvos HTTP malformados devolvem 400 em vez de 500',async t=>{
  assert.equal(await rawStatus(port,'GET /..%2fserver/index.js HTTP/1.1'),403);
  assert.equal((await call('health')).status,200);
 });
+
+test('caracteres UTF-8 divididos entre chunks não são corrompidos',async t=>{
+ const {call,port}=await bootServer(t);
+ const h=(await call('create',{body:{name:'Sala'}})).json;
+ const payload=Buffer.from(JSON.stringify({code:h.code,team:'Equipa',nickname:'João'}),'utf8');
+ const idx=payload.indexOf(0xc3);assert.ok(idx>0);
+ const a=payload.subarray(0,idx+1),b=payload.subarray(idx+1);
+ const status=await new Promise((resolve,reject)=>{
+  const s=net.connect(port,'127.0.0.1');let out='';
+  s.setTimeout(5000,()=>{s.destroy();reject(Error('timeout'));});
+  s.on('data',d=>out+=d);s.on('end',()=>resolve(Number(out.split(' ')[1])));s.on('error',reject);
+  s.on('connect',()=>{s.write(`POST /api/join HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n`);s.write(a.length.toString(16)+'\r\n');s.write(a);s.write('\r\n');setTimeout(()=>{s.write(b.length.toString(16)+'\r\n');s.write(b);s.write('\r\n0\r\n\r\n');},80);});
+ });
+ assert.equal(status,200);
+ const state=(await call('state',{token:h.token})).json;
+ assert.deepEqual(state.teams[0].players,['João']);
+});
