@@ -2,7 +2,7 @@
 
 ## Automatizados
 
-Executar npm test. São seis testes com Node Test Runner, incluindo API HTTP real e streaming SSE entre dois jogadores. Validam: 11 ilhas e 33 perguntas; respostas privadas; tentativa incorreta; idempotência; autorização; sincronização de equipa; conquista única; fim de jogo; ranking; persistência após reiniciar o servidor.
+Executar npm test. São doze testes com Node Test Runner, incluindo API HTTP real e streaming SSE entre dois jogadores. Validam: 11 ilhas e 33 perguntas; respostas privadas; tentativa incorreta; idempotência; autorização; sincronização de equipa; conquista única; fim de jogo; ranking; persistência após reiniciar o servidor; e regressões de validação HTTP (corpos JSON, Origin, URLs/percent-encoding, UTF-8 entre chunks, rotas POST desconhecidas e launcher POSIX).
 
 ## Manual em navegador
 

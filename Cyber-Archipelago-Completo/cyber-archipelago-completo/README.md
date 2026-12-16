@@ -76,7 +76,7 @@ Nesta versão foi escolhido um servidor Node.js com Server-Sent Events (SSE) e p
 npm test
 ```
 
-Seis testes automatizados verificam o conteúdo, autorização, idempotência, conquista em equipa, fim de jogo, persistência e integração HTTP/SSE. A interface e a câmara devem ser validadas num navegador real (ver `docs/TESTES.md`).
+Doze testes automatizados verificam o conteúdo, autorização, idempotência, conquista em equipa, fim de jogo, persistência, integração HTTP/SSE e regressões de validação HTTP (corpos, Origin, URLs, UTF-8, rotas e launcher). A interface e a câmara devem ser validadas num navegador real (ver `docs/TESTES.md`).
 
 ## Alojamento
 
