@@ -18,7 +18,8 @@ function limit(req,path){const key=req.socket.remoteAddress+':'+path;const t=Dat
 const handler=async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=(), xr-spatial-tracking=(self)');
  try{
-  const url=new URL(req.url,'http://localhost'),path=url.pathname,auth=(req.headers.authorization||'').replace(/^Bearer /,'');
+  let url;try{url=new URL(req.url,'http://localhost');}catch{throw new GameError('Pedido inválido.',400);}
+  const path=url.pathname,auth=(req.headers.authorization||'').replace(/^Bearer /,'');
   if(path==='/api/events'&&req.method==='GET'){
     game.auth(auth);res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.write('data: '+JSON.stringify(game.state(auth))+'\n\n');const client={token:auth,res};streams.add(client);const timer=setInterval(()=>res.write(': heartbeat\n\n'),15000);res.on('close',()=>{clearInterval(timer);streams.delete(client);});return;
   }
@@ -44,7 +45,8 @@ const handler=async(req,res)=>{
     return json(res,200,result);
   }
   if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Método inválido.'});
-  const target=resolve(root,'.'+decodeURIComponent(path==='/'?'/index.html':path));if(!target.startsWith(root+sep))return json(res,403,{error:'Acesso inválido.'});
+  let decoded;try{decoded=decodeURIComponent(path==='/'?'/index.html':path);}catch{throw new GameError('Caminho inválido.',400);}
+  const target=resolve(root,'.'+decoded);if(!target.startsWith(root+sep))return json(res,403,{error:'Acesso inválido.'});
   try{const data=readFileSync(target);res.writeHead(200,{'Content-Type':types[extname(target)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(req.method==='HEAD'?undefined:data);}catch{return json(res,404,{error:'Ficheiro não encontrado.'});}
  }catch(e){if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor.'});else res.end();if(!e.status)console.error(e.message);}
 };

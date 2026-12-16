@@ -17,8 +17,9 @@ async function bootServer(t){
  t.after(async()=>{if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r));}rmSync(dir,{recursive:true,force:true});});
  const base='http://127.0.0.1:'+port;
  async function call(path,o={}){const {body,token,headers={}}=o;const res=await fetch(base+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined&&typeof body!=='string'?{'Content-Type':'application/json'}:{}),...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})});const text=await res.text();let json=null;try{json=JSON.parse(text);}catch{}return {status:res.status,json,text};}
- return {base,file,start,call};
+ return {base,port,file,start,call};
 }
+function rawStatus(port,line){return new Promise((resolve,reject)=>{const s=net.connect(port,'127.0.0.1');let out='';s.setTimeout(5000,()=>{s.destroy();reject(Error('timeout'));});s.on('data',d=>out+=d);s.on('end',()=>resolve(Number(out.split(' ')[1])));s.on('error',reject);s.on('connect',()=>s.write(line+'\r\nHost: 127.0.0.1:'+port+'\r\nConnection: close\r\n\r\n'));});}
 
 test('corpos JSON null são rejeitados com 400 em todas as rotas POST',async t=>{
  const {call}=await bootServer(t);
@@ -38,4 +39,14 @@ test('cabeçalho Origin inválido ou opaco é rejeitado com 403',async t=>{
   assert.equal(r.status,403,`Origin ${origin} devolveu ${r.status}: ${r.text}`);
  }
  assert.equal((await call('create',{body:{name:'Mesma origem'},headers:{Origin:base}})).status,200);
+});
+
+test('alvos HTTP malformados devolvem 400 em vez de 500',async t=>{
+ const {call,port}=await bootServer(t);
+ for(const target of ['//[','/%E0%A4%A','/%ZZ']){
+  const status=await rawStatus(port,`GET ${target} HTTP/1.1`);
+  assert.equal(status,400,`GET ${target} devolveu ${status}`);
+ }
+ assert.equal(await rawStatus(port,'GET /..%2fserver/index.js HTTP/1.1'),403);
+ assert.equal((await call('health')).status,200);
 });
