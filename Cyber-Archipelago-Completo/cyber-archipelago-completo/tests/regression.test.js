@@ -67,3 +67,14 @@ test('caracteres UTF-8 divididos entre chunks não são corrompidos',async t=>{
  const state=(await call('state',{token:h.token})).json;
  assert.deepEqual(state.teams[0].players,['João']);
 });
+
+test('rotas POST desconhecidas devolvem 404 sem serem limitadas nem lidas',async t=>{
+ const {call}=await bootServer(t);
+ const big='{"x":"'+'a'.repeat(17000)+'"}';
+ assert.equal((await call('rota-desconhecida',{body:big})).status,404);
+ assert.equal((await call('rota-desconhecida',{body:{}})).status,404);
+ for(let i=0;i<35;i++)assert.equal((await call('rota-desconhecida-'+i,{body:{}})).status,404);
+ let last;
+ for(let i=0;i<31;i++)last=await call('create',{body:{name:'Sala '+i}});
+ assert.equal(last.status,429);
+});

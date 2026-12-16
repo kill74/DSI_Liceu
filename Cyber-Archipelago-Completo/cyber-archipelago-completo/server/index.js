@@ -13,8 +13,8 @@ function emit(code){for(const client of streams){try{if(game.auth(client.token).
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.glb':'model/gltf-binary'};
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));}
 async function body(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>16000)throw new GameError('Pedido demasiado grande.',413);chunks.push(chunk);}let parsed;try{parsed=JSON.parse(Buffer.concat(chunks,size).toString('utf8')||'{}');}catch{throw new GameError('JSON inválido.');}if(parsed===null||typeof parsed!=='object'||Array.isArray(parsed))throw new GameError('Pedido inválido.');return parsed;}
-const mutationLimits=new Map();
-function limit(req,path){const key=req.socket.remoteAddress+':'+path;const t=Date.now(),a=mutationLimits.get(key)||{at:t,count:0};if(t-a.at>60000){a.at=t;a.count=0;}a.count++;mutationLimits.set(key,a);if(a.count>(path==='/api/answer'?180:30))throw new GameError('Muitos pedidos. Aguarda um minuto.',429);}
+const mutationLimits=new Map();let limitsPruned=Date.now();
+function limit(req,path){const key=req.socket.remoteAddress+':'+path;const t=Date.now();if(t-limitsPruned>60000){for(const [k,a] of mutationLimits)if(t-a.at>60000)mutationLimits.delete(k);limitsPruned=t;}const a=mutationLimits.get(key)||{at:t,count:0};if(t-a.at>60000){a.at=t;a.count=0;}a.count++;mutationLimits.set(key,a);if(a.count>(path==='/api/answer'?180:30))throw new GameError('Muitos pedidos. Aguarda um minuto.',429);}
 const handler=async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=(), xr-spatial-tracking=(self)');
  try{
@@ -33,13 +33,13 @@ const handler=async(req,res)=>{
       else return json(res,404,{error:'Rota desconhecida.'});
     }else if(req.method==='POST'){
       if(req.headers.origin){let originHost;try{originHost=new URL(req.headers.origin).host;}catch{throw new GameError('Origem não autorizada.',403);}if(originHost!==req.headers.host)throw new GameError('Origem não autorizada.',403);}
+      if(!['/api/create','/api/join','/api/demo','/api/control','/api/answer'].includes(path))return json(res,404,{error:'Rota desconhecida.'});
       limit(req,path);const b=await body(req);
       if(path==='/api/create'){result=game.create(b.name);changed=result.code;}
       else if(path==='/api/join'){result=game.join(b.code,b.team,b.nickname);changed=result.code;}
       else if(path==='/api/demo'){result=game.demo();changed=result.code;}
       else if(path==='/api/control'){changed=game.change(auth,b.action);result={ok:true};}
-      else if(path==='/api/answer'){result=game.answer(auth,b);changed=game.auth(auth).s.code;}
-      else return json(res,404,{error:'Rota desconhecida.'});
+      else{result=game.answer(auth,b);changed=game.auth(auth).s.code;}
       persist();if(changed)emit(changed);
     }else return json(res,405,{error:'Método inválido.'});
     return json(res,200,result);
