@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import net from 'node:net';
+
+const appDir=join(dirname(fileURLToPath(import.meta.url)),'..');
+async function bootServer(t){
+ const port=await new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));});});
+ const dir=mkdtempSync(join(tmpdir(),'cyber-archipelago-'));
+ const file=join(dir,'state.json');let child;
+ const start=()=>{child=spawn(process.execPath,['server/index.js'],{cwd:appDir,env:{...process.env,PORT:String(port),DATA_FILE:file},stdio:['ignore','pipe','pipe']});return new Promise((resolve,reject)=>{let err='';const timeout=setTimeout(()=>reject(Error('Servidor não arrancou: '+err)),5000);child.stderr.on('data',d=>err+=d);child.stdout.on('data',()=>{clearTimeout(timeout);resolve();});child.once('error',reject);child.once('exit',code=>{clearTimeout(timeout);reject(Error('Servidor terminou: '+code+' '+err));});});};
+ await start();
+ t.after(async()=>{if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r));}rmSync(dir,{recursive:true,force:true});});
+ const base='http://127.0.0.1:'+port;
+ async function call(path,o={}){const {body,token,headers={}}=o;const res=await fetch(base+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined&&typeof body!=='string'?{'Content-Type':'application/json'}:{}),...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})});const text=await res.text();let json=null;try{json=JSON.parse(text);}catch{}return {status:res.status,json,text};}
+ return {base,file,start,call};
+}
+
+test('corpos JSON null são rejeitados com 400 em todas as rotas POST',async t=>{
+ const {call}=await bootServer(t);
+ const h=(await call('create',{body:{name:'Sala'}})).json;
+ const p=(await call('join',{body:{code:h.code,team:'T',nickname:'N'}})).json;
+ for(const [path,token] of [['create',undefined],['join',undefined],['demo',undefined],['control',h.token],['answer',p.token]]){
+  const r=await call(path,{body:'null',token});
+  assert.equal(r.status,400,`POST /api/${path} body=null devolveu ${r.status}: ${r.text}`);
+ }
+ assert.equal((await call('create',{body:{name:'Válido'}})).status,200);
+});

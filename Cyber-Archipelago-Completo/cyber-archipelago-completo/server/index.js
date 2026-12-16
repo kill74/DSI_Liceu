@@ -12,7 +12,7 @@ function persist(){mkdirSync(dirname(file),{recursive:true});writeFileSync(file+
 function emit(code){for(const client of streams){try{if(game.auth(client.token).s.code===code)client.res.write('data: '+JSON.stringify(game.state(client.token))+'\n\n');}catch{client.res.end();}}}
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.glb':'model/gltf-binary'};
 function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));}
-async function body(req){let data='';for await(const chunk of req){data+=chunk;if(Buffer.byteLength(data)>16000)throw new GameError('Pedido demasiado grande.',413);}try{return JSON.parse(data||'{}');}catch{throw new GameError('JSON inválido.');}}
+async function body(req){let data='';for await(const chunk of req){data+=chunk;if(Buffer.byteLength(data)>16000)throw new GameError('Pedido demasiado grande.',413);}let parsed;try{parsed=JSON.parse(data||'{}');}catch{throw new GameError('JSON inválido.');}if(parsed===null||typeof parsed!=='object'||Array.isArray(parsed))throw new GameError('Pedido inválido.');return parsed;}
 const mutationLimits=new Map();
 function limit(req,path){const key=req.socket.remoteAddress+':'+path;const t=Date.now(),a=mutationLimits.get(key)||{at:t,count:0};if(t-a.at>60000){a.at=t;a.count=0;}a.count++;mutationLimits.set(key,a);if(a.count>(path==='/api/answer'?180:30))throw new GameError('Muitos pedidos. Aguarda um minuto.',429);}
 const handler=async(req,res)=>{
