@@ -1,0 +1,10 @@
+[build]
+command = "npm run build"
+publish = "public"
+functions = "netlify/functions"
+[build.environment]
+NODE_VERSION = "22"
+[[redirects]]
+from = "/api/:route"
+to = "/.netlify/functions/game?route=:route"
+status = 200
