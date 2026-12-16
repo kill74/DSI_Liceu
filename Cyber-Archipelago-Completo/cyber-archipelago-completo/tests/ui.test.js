@@ -93,3 +93,14 @@ test('feedback de resposta errada não passa para a pergunta seguinte',async t=>
  await ui.waitFor(`!!document.querySelector('#answer-form')`);
  assert.equal(await ui.evaluate(`document.querySelector('.feedback')?.innerText??''`),'','feedback antigo visível na pergunta seguinte');
 });
+
+test('relogin não acumula listeners de mensagens da cena',async t=>{
+ if(!chromium)return t.skip('Chromium não disponível');
+ const ui=await bootUi(t);
+ await ui.loginDemo();
+ assert.equal(await ui.evaluate(`window.__msgListeners`),1);
+ await ui.evaluate(`document.querySelector('#logout').click()`);
+ await ui.waitFor(`!!document.querySelector('#demo')`);
+ await ui.loginDemo();
+ assert.equal(await ui.evaluate(`window.__msgListeners`),1,'listeners de message acumulados após novo login');
+});
