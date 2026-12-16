@@ -44,7 +44,7 @@ async function bootUi(t){
  const port=await freePort(),cdpPort=await freePort(),dir=mkdtempSync(join(tmpdir(),'cyber-archipelago-ui-')),stateFile=join(dir,'state.json'),profile=join(dir,'profile'),base='http://127.0.0.1:'+port;
  let server,browser,ws;
  const startServer=async()=>{server=spawn(process.execPath,['server/index.js'],{cwd:appDir,env:{...process.env,PORT:String(port),DATA_FILE:stateFile},stdio:['ignore','pipe','pipe']});for(let i=0;i<100;i++){if(server.exitCode!==null)throw Error('Servidor terminou');try{if((await fetch(base+'/api/health')).ok)return;}catch{}await sleep(50);}throw Error('Servidor não arrancou');};
- t.after(async()=>{try{ws?.close();}catch{}await stopChild(browser);await stopChild(server);rmSync(dir,{recursive:true,force:true});});
+ t.after(async()=>{try{ws?.close();}catch{}await stopChild(browser);await stopChild(server);try{rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}catch{}});
  await startServer();
  browser=spawn(chromium,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--remote-debugging-port='+cdpPort,'--user-data-dir='+profile,'--window-size=1280,900','about:blank'],{stdio:['ignore','ignore','pipe']});
  let target;
