@@ -104,3 +104,14 @@ test('relogin não acumula listeners de mensagens da cena',async t=>{
  await ui.loginDemo();
  assert.equal(await ui.evaluate(`window.__msgListeners`),1,'listeners de message acumulados após novo login');
 });
+
+test('token inválido no SSE limpa a sessão e volta ao ecrã inicial',async t=>{
+ if(!chromium)return t.skip('Chromium não disponível');
+ const ui=await bootUi(t);
+ await ui.loginDemo();
+ await sleep(250);
+ await ui.restartEmpty();
+ await ui.waitFor(`!!document.querySelector('#demo')`,5000);
+ assert.equal(await ui.evaluate(`sessionStorage.getItem('access')`),null);
+ assert.match(await ui.evaluate(`document.querySelector('#toast')?.textContent??''`),/Sessão inválida/);
+});
