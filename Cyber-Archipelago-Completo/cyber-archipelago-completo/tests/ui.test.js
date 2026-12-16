@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -114,4 +114,10 @@ test('token inválido no SSE limpa a sessão e volta ao ecrã inicial',async t=>
  await ui.waitFor(`!!document.querySelector('#demo')`,5000);
  assert.equal(await ui.evaluate(`sessionStorage.getItem('access')`),null);
  assert.match(await ui.evaluate(`document.querySelector('#toast')?.textContent??''`),/Sessão inválida/);
+});
+
+test('atributos de geometria do A-Frame usam kebab-case',()=>{
+ const scene=readFileSync(join(appDir,'public/scene.js'),'utf8');
+ assert.doesNotMatch(scene,/\bradius(Bottom|Top|Tubular)\s*:/,'atributo camelCase ignorado pelo A-Frame');
+ for(const attr of ['radius-bottom','radius-top','radius-tubular'])assert.ok(scene.includes("'"+attr+"':"),'falta o atributo '+attr);
 });

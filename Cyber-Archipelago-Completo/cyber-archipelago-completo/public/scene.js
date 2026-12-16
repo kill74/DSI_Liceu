@@ -11,25 +11,25 @@ function build(){
  const {catalogue,progress}=latest;
  shape(map,'a-cylinder','0 -0.07 0','#176276',{radius:3.9,height:.12,'segments-radial':48});
  shape(map,'a-cylinder','0 0.02 0','#e3c88a',{radius:.56,height:.12,'segments-radial':7});
- shape(map,'a-cone','0 .45 0','#eee4bb',{radiusBottom:.24,radiusTop:.08,height:.8,'segments-radial':6});
+ shape(map,'a-cone','0 .45 0','#eee4bb',{'radius-bottom':.24,'radius-top':.08,height:.8,'segments-radial':6});
  catalogue.forEach((i,n)=>{
    const a=n*Math.PI*2/11-Math.PI/2,x=3*Math.cos(a),z=3*Math.sin(a),g=node(map,'a-entity',{position:x+' 0 '+z,id:'i-'+i.id});
    const base=shape(g,'a-cylinder','0 .1 0','#755a48',{radius:.62,height:.32,'segments-radial':7});
    shape(g,'a-cylinder','0 .28 0',i.color,{id:'terrain-'+i.id,radius:.64,height:.12,'segments-radial':7,class:'selectable'});
    const upper=node(g,'a-entity',{position:'0 .35 0'});
    // Estruturas distintas, construídas com geometria 3D original.
-   if(i.id===1){for(const x of [-.25,.25]){shape(upper,'a-box',x+' .23 0','#e8d4a9',{width:.2,height:.46,depth:.3});shape(upper,'a-cone',x+' .53 0','#477568',{radiusBottom:.16,radiusTop:0,height:.18,'segments-radial':4});}shape(upper,'a-box','0 .32 0','#c8ac83',{width:.4,height:.12,depth:.15});}
-   else if(i.id===2){shape(upper,'a-cylinder','0 .30 0','#e7e5d1',{radius:.16,height:.6});shape(upper,'a-cylinder','0 .62 0','#db8268',{radius:.21,height:.14});shape(upper,'a-cone','0 .78 0','#96534d',{radiusBottom:.23,radiusTop:0,height:.18});}
+   if(i.id===1){for(const x of [-.25,.25]){shape(upper,'a-box',x+' .23 0','#e8d4a9',{width:.2,height:.46,depth:.3});shape(upper,'a-cone',x+' .53 0','#477568',{'radius-bottom':.16,'radius-top':0,height:.18,'segments-radial':4});}shape(upper,'a-box','0 .32 0','#c8ac83',{width:.4,height:.12,depth:.15});}
+   else if(i.id===2){shape(upper,'a-cylinder','0 .30 0','#e7e5d1',{radius:.16,height:.6});shape(upper,'a-cylinder','0 .62 0','#db8268',{radius:.21,height:.14});shape(upper,'a-cone','0 .78 0','#96534d',{'radius-bottom':.23,'radius-top':0,height:.18});}
    else if(i.id===3){for(let j=0;j<3;j++){shape(upper,'a-box',(-.3+j*.3)+' .25 0','#294a68',{height:.5,width:.18,depth:.27});for(let k=0;k<3;k++)shape(upper,'a-box',(-.3+j*.3)+' '+(.1+k*.11)+' .14','#8be7dd',{width:.10,height:.035,depth:.02});}}
-   else if(i.id===4){shape(upper,'a-box','0 .22 0','#687b6b',{width:.62,height:.44,depth:.38});shape(upper,'a-torus','0 .22 .205','#e9ca82',{radius:.12,radiusTubular:.03});}
-   else if(i.id===5){shape(upper,'a-box','0 .22 0','#e8c994',{width:.7,height:.44,depth:.4});shape(upper,'a-cone','0 .53 0','#a76e48',{radiusBottom:.46,radiusTop:0,height:.25,'segments-radial':4,rotation:'0 45 0'});for(let j=0;j<3;j++)shape(upper,'a-cylinder',(-.25+j*.25)+' .21 .23','#fbedd8',{height:.4,radius:.035});}
+   else if(i.id===4){shape(upper,'a-box','0 .22 0','#687b6b',{width:.62,height:.44,depth:.38});shape(upper,'a-torus','0 .22 .205','#e9ca82',{radius:.12,'radius-tubular':.03});}
+   else if(i.id===5){shape(upper,'a-box','0 .22 0','#e8c994',{width:.7,height:.44,depth:.4});shape(upper,'a-cone','0 .53 0','#a76e48',{'radius-bottom':.46,'radius-top':0,height:.25,'segments-radial':4,rotation:'0 45 0'});for(let j=0;j<3;j++)shape(upper,'a-cylinder',(-.25+j*.25)+' .21 .23','#fbedd8',{height:.4,radius:.035});}
    else if(i.id===6){shape(upper,'a-dodecahedron','0 .34 0','#6c59ae',{radius:.36});shape(upper,'a-octahedron','0 .67 0','#d3c4fe',{radius:.17,animation:'property: rotation; to: 0 360 0; dur: 7000; loop: true; easing: linear'});}
-   else if(i.id===7){for(const x of [-.26,.26])shape(upper,'a-torus',x+' .26 0','#e9cd7e',{radius:.21,radiusTubular:.045,rotation:'0 0 30'});}
+   else if(i.id===7){for(const x of [-.26,.26])shape(upper,'a-torus',x+' .26 0','#e9cd7e',{radius:.21,'radius-tubular':.045,rotation:'0 0 30'});}
    else if(i.id===8){for(let j=0;j<3;j++)shape(upper,'a-box',(-.22+j*.22)+' '+(j===1?.36:.15)+' 0','#b47a54',{width:.23,height:.28,depth:.26});}
    else if(i.id===9){shape(upper,'a-box','0 .27 0','#284d56',{width:.6,height:.38,depth:.1});shape(upper,'a-box','0 .27 .061','#8ef1db',{width:.48,height:.27,depth:.02});shape(upper,'a-box','0 .08 0','#eee4bb',{width:.24,height:.16,depth:.3});}
    else if(i.id===10){shape(upper,'a-cylinder','0 .14 0','#e8c6b7',{radius:.23,height:.26});shape(upper,'a-sphere','0 .45 0','#edc7b1',{radius:.18});}
-   else{shape(upper,'a-box','0 .24 0','#d3e2e8',{width:.66,height:.45,depth:.42});shape(upper,'a-cylinder','0 .62 0','#516f81',{radius:.035,height:.36});shape(upper,'a-torus','0 .75 0','#9cdae9',{radius:.16,radiusTubular:.02});}
-   for(const p of [-.35,.35]){shape(g,'a-cylinder',p+' .23 .32','#76583c',{radius:.025,height:.14});shape(g,'a-cone',p+' .36 .32','#397b5c',{radiusBottom:.11,radiusTop:0,height:.24,'segments-radial':5});}
+   else{shape(upper,'a-box','0 .24 0','#d3e2e8',{width:.66,height:.45,depth:.42});shape(upper,'a-cylinder','0 .62 0','#516f81',{radius:.035,height:.36});shape(upper,'a-torus','0 .75 0','#9cdae9',{radius:.16,'radius-tubular':.02});}
+   for(const p of [-.35,.35]){shape(g,'a-cylinder',p+' .23 .32','#76583c',{radius:.025,height:.14});shape(g,'a-cone',p+' .36 .32','#397b5c',{'radius-bottom':.11,'radius-top':0,height:.24,'segments-radial':5});}
    node(g,'a-text',{value:String(i.id).padStart(2,'0'),align:'center',color:'#ffffff',width:2.1,position:'0 .13 .74',rotation:'-45 0 0'});
    g.addEventListener('click',()=>send({type:'select',id:i.id}));
    base.classList.add('selectable');for(const child of upper.children)child.classList.add('selectable');
