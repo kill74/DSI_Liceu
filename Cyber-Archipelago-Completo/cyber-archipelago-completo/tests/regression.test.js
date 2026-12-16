@@ -30,3 +30,12 @@ test('corpos JSON null são rejeitados com 400 em todas as rotas POST',async t=>
  }
  assert.equal((await call('create',{body:{name:'Válido'}})).status,200);
 });
+
+test('cabeçalho Origin inválido ou opaco é rejeitado com 403',async t=>{
+ const {base,call}=await bootServer(t);
+ for(const origin of ['null','not a url','http://[','http://evil.example']){
+  const r=await call('create',{body:{name:'Origem'},headers:{Origin:origin}});
+  assert.equal(r.status,403,`Origin ${origin} devolveu ${r.status}: ${r.text}`);
+ }
+ assert.equal((await call('create',{body:{name:'Mesma origem'},headers:{Origin:base}})).status,200);
+});

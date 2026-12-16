@@ -31,7 +31,7 @@ const handler=async(req,res)=>{
       else if(path==='/api/question')result=game.question(auth,url.searchParams.get('island'));
       else return json(res,404,{error:'Rota desconhecida.'});
     }else if(req.method==='POST'){
-      if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)throw new GameError('Origem não autorizada.',403);
+      if(req.headers.origin){let originHost;try{originHost=new URL(req.headers.origin).host;}catch{throw new GameError('Origem não autorizada.',403);}if(originHost!==req.headers.host)throw new GameError('Origem não autorizada.',403);}
       limit(req,path);const b=await body(req);
       if(path==='/api/create'){result=game.create(b.name);changed=result.code;}
       else if(path==='/api/join'){result=game.join(b.code,b.team,b.nickname);changed=result.code;}
