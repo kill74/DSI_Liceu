@@ -1,0 +1,219 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+
+jobs:
+  discover:
+    name: Discover apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.find.outputs.apps }}
+      ui: ${{ steps.find.outputs.ui }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - id: find
+        name: Find package.json files with test/start scripts
+        run: node .github/scripts/ci-tools.mjs discover >> "$GITHUB_OUTPUT"
+
+  workflow-lint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint v1.7.12 (checksum verified)
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/actionlint
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp/actionlint actionlint
+      - name: Lint workflows
+        run: /tmp/actionlint/actionlint
+
+  syntax:
+    name: Syntax check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: node --check
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r -d '' file; do
+            node --check "$file" || failed=1
+          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) \
+            -not -path './.git/*' -not -path '*/node_modules/*' -print0)
+          exit "$failed"
+      - name: sh -n
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r -d '' file; do
+            sh -n "$file" || failed=1
+          done < <(find . -type f -name '*.sh' -not -path './.git/*' -not -path '*/node_modules/*' -print0)
+          exit "$failed"
+
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run test suites
+        shell: bash
+        env:
+          APPS: ${{ needs.discover.outputs.apps }}
+        run: |
+          set -euo pipefail
+          mapfile -t apps < <(node -e 'for (const app of JSON.parse(process.env.APPS)) console.log(app)')
+          if [ "${#apps[@]}" -eq 0 ]; then
+            echo "::error::Nenhuma aplicação com script de testes encontrada."
+            exit 1
+          fi
+          for app in "${apps[@]}"; do
+            echo "::group::npm test — ${app} (Node ${{ matrix.node }})"
+            (
+              cd "$app"
+              if [ -f package-lock.json ]; then
+                npm ci --no-audit --no-fund
+              fi
+              npm test
+            )
+            echo "::endgroup::"
+          done
+
+  smoke:
+    name: Server smoke
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: Boot every server app and check /api/health + /
+        run: node .github/scripts/ci-tools.mjs smoke
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks v8.30.1 (checksum verified)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/gitleaks
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp/gitleaks gitleaks
+      - name: Scan git history
+        run: /tmp/gitleaks/gitleaks git . --no-banner --redact --exit-code 1
+
+  ui:
+    name: UI tests (advisory)
+    needs: discover
+    if: needs.discover.outputs.ui != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - id: chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+      - name: Run browser tests
+        shell: bash
+        env:
+          APPS: ${{ needs.discover.outputs.ui }}
+          CHROMIUM: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+          mapfile -t apps < <(node -e 'for (const app of JSON.parse(process.env.APPS)) console.log(app)')
+          for app in "${apps[@]}"; do
+            echo "::group::node --test tests/ui.test.js — ${app}"
+            (cd "$app" && node --test tests/ui.test.js)
+            echo "::endgroup::"
+          done
+
+  ci-required:
+    name: CI required
+    if: always()
+    needs: [discover, workflow-lint, syntax, test, smoke, secret-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Assert required jobs succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          node <<'NODE'
+          const needs = JSON.parse(process.env.NEEDS);
+          const failed = Object.entries(needs).filter(([, job]) => !['success', 'skipped'].includes(job.result));
+          if (failed.length > 0) {
+            for (const [name, job] of failed) console.error(`::error::Job "${name}" result: ${job.result}`);
+            process.exit(1);
+          }
+          console.log('All required jobs passed.');
+          NODE
