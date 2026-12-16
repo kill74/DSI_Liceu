@@ -15,11 +15,11 @@ test('API real: duas pessoas, SSE, ranking e persistência', async t=>{
  const h=await call('create',{name:'Teste HTTP'});const a=await call('join',{code:h.code,team:'Azul',nickname:'Ana'});const b=await call('join',{code:h.code,team:'Azul',nickname:'Bruno'});await call('control',{action:'start'},h.token);
  const abort=new AbortController();t.after(()=>abort.abort());
  const feed=await fetch(base+'/api/events',{headers:{Authorization:'Bearer '+b.token},signal:abort.signal});assert.equal(feed.status,200);const reader=feed.body.getReader(),decoder=new TextDecoder();let buffer='';
- const readEvent=async()=>{for(;;){let i;while((i=buffer.indexOf('\n\n'))<0){const {value,done}=await reader.read();if(done)throw Error('SSE terminado');buffer+=decoder.decode(value,{stream:true});}const block=buffer.slice(0,i);buffer=buffer.slice(i+2);if(block.startsWith('data: '))return block;}};
- const initial=await readEvent();assert.match(initial,/Azul/);
+ const initial=await reader.read();assert.match(decoder.decode(initial.value),/Azul/);
  const q=await call('question?island=1',undefined,a.token);assert.equal('correct' in q,false);
  await call('answer',{questionId:q.id,option:islands[0].questions[0].correct,attemptId:randomUUID()},a.token);
- const update=await readEvent();assert.equal(JSON.parse(update.slice(6)).team.correct,1);
+ while(!buffer.includes('\n\n')){const chunk=await reader.read();buffer+=decoder.decode(chunk.value);}
+ assert.equal(JSON.parse(buffer.split('\n\n')[0].slice(6)).team.correct,1);
  for(const q of islands[0].questions.slice(1))await call('answer',{questionId:q.id,option:q.correct,attemptId:randomUUID()},b.token);
  assert.equal((await call('state',undefined,h.token)).teams[0].points,100);
  assert.equal((await call('state',undefined,a.token)).team.completed,1);
