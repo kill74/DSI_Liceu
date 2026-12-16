@@ -2,7 +2,7 @@
 
 ## Automatizados
 
-Executar npm test. São doze testes com Node Test Runner, incluindo API HTTP real e streaming SSE entre dois jogadores. Validam: 11 ilhas e 33 perguntas; respostas privadas; tentativa incorreta; idempotência; autorização; sincronização de equipa; conquista única; fim de jogo; ranking; persistência após reiniciar o servidor; e regressões de validação HTTP (corpos JSON, Origin, URLs/percent-encoding, UTF-8 entre chunks, rotas POST desconhecidas e launcher POSIX).
+Executar npm test. São 17 testes com Node Test Runner, incluindo API HTTP real e streaming SSE entre dois jogadores. Validam: 11 ilhas e 33 perguntas; respostas privadas; tentativa incorreta; idempotência; autorização; sincronização de equipa; conquista única; fim de jogo; ranking; persistência após reiniciar o servidor; regressões de validação HTTP (corpos JSON, Origin, URLs/percent-encoding, UTF-8 entre chunks, rotas POST desconhecidas e launcher POSIX); e regressões de interface (cronómetro final da equipa, feedback entre perguntas, listeners de cenas, sessão expirada via SSE e atributos de geometria A-Frame). Os testes de interface abrem Chromium headless (detetado em `CHROMIUM` ou caminhos comuns); se não estiver disponível, são ignorados e os restantes continuam a correr.
 
 ## Manual em navegador
 
@@ -19,4 +19,4 @@ Executar npm test. São doze testes com Node Test Runner, incluindo API HTTP rea
 
 ## Estado da validação
 
-Os testes automatizados e a integração HTTP/SSE passaram no ambiente de desenvolvimento. A tentativa de executar Chromium headless foi bloqueada pela ausência do binário real do navegador neste ambiente; não foi possível validar visualmente a interface, as bibliotecas remotas, a câmara ou WebXR. Esses pontos permanecem no plano manual.
+Os testes automatizados e a integração HTTP/SSE passaram no ambiente de desenvolvimento, incluindo os testes de interface em Chromium headless quando disponível. A câmara, os modos AR/WebXR num dispositivo real e os testes manuais com as bibliotecas remotas continuam no plano manual.
