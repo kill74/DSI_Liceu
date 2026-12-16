@@ -11,12 +11,9 @@ Jogo cooperativo para equipas: Porto de Partida + 11 ilhas temáticas + Fortalez
 ## Alternativa Netlify
 Importa o mesmo repositório, escolhendo a pasta do projeto como Base Directory, com `netlify.toml`, e configura as mesmas três variáveis. A função `game.mjs` responde às rotas da API.
 
-## Teste local
-Node.js 20 ou superior. Executa `npm test`. Para arrancar a aplicação local com persistência em disco:
-```bash
-TEACHER_CODE="o-teu-codigo" npm start
-```
-PowerShell: `$env:TEACHER_CODE="o-teu-codigo"; npm start`. Abre http://localhost:3000. No telemóvel a câmara exige HTTPS; localhost é exceção.
+## Teste 
+
+https://dsiliceu.netlify.app/
 
 ## Operação
 1. Clica exclusivamente no logótipo para abrir a área de professor; introduz o código de acesso.
