@@ -43,7 +43,7 @@ try{
  const attrs={embedded:'',renderer:'alpha: true; antialias: true', 'vr-mode-ui':'enabled: '+(mode==='webxr'),'loading-screen':'enabled: false'};
  if(mode==='marker')attrs.arjs='sourceType: webcam; debugUIEnabled: false';
  if(mode==='webxr'){attrs.webxr='requiredFeatures: hit-test';attrs['ar-hit-test']='target: #archipelago';}
- if(mode==='badge'||mode==='3d'||mode==='webxr')attrs.background='color: #103746';
+ if(mode==='badge'||mode==='3d'||mode==='webxr')attrs.background='color: #081b24';
  scene=node(document.body,'a-scene',attrs);
  if(mode==='badge'){
    const id=Number(params.get('id'));
