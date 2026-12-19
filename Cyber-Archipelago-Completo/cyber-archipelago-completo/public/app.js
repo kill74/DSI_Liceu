@@ -18,6 +18,29 @@ const pct = (value) => value === null || value === undefined ? '—' : Math.roun
 const time = (value) => value === null || !Number.isFinite(value) ? '—' : Math.floor(value / 60).toString().padStart(2, '0') + ':' + Math.floor(value % 60).toString().padStart(2, '0');
 const elapsed = (session) => session.startedAt ? Math.max(0, ((session.finishedAt || Date.now()) - session.startedAt) / 1000) : 0;
 
+function openDialog(dialog) {
+  if (!dialog.open) {
+    dialog._returnFocus = document.activeElement;
+    dialog.showModal();
+  }
+}
+function restoreDialogFocus(dialog) {
+  const target = dialog._returnFocus;
+  dialog._returnFocus = null;
+  if (target && document.contains(target)) { target.focus({ preventScroll: true }); return; }
+  // playerUpdate() recria os botões das ilhas; volta para o controlo da mesma ilha.
+  const islandId = target?.dataset?.island;
+  const fallback = islandId ? document.querySelector('[data-island="' + islandId + '"]') : null;
+  fallback?.focus({ preventScroll: true });
+}
+function focusInDialog(dialog) {
+  if (!dialog.open) return;
+  const el = dialog.querySelector('#challenge-title') || dialog.querySelector('h2') || dialog.querySelector('button, input');
+  if (!el) return;
+  if (el.tagName === 'H2') el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
 const idleContent = new WeakMap();
 let toastTimer = null;
 
@@ -400,6 +423,7 @@ function hostShell() {
   </dialog>`;
 
   const dialog = $('#finish-confirm');
+  dialog.addEventListener('close', () => restoreDialogFocus(dialog));
   const finishSession = () => task(async () => {
     const button = $('#confirm-finish');
     setButtonBusy(button, true, 'A terminar…');
@@ -415,7 +439,8 @@ function hostShell() {
 
   $('#control').onclick = () => {
     if (state.session.status === 'active') {
-      dialog.showModal();
+      openDialog(dialog);
+      focusInDialog(dialog);
       return;
     }
     task(async () => {
@@ -506,7 +531,7 @@ function hostUpdate() {
     const hasAccuracy = topic.accuracy !== null && topic.accuracy !== undefined;
     const value = hasAccuracy ? Math.max(0, Math.min(100, Math.round(topic.accuracy))) : 0;
     const label = hasAccuracy ? pct(topic.accuracy) : '—';
-    return '<div class="topic">'
+    return '<div class="topic' + (hasAccuracy ? '' : ' is-empty') + '">'
       + '<div class="topic-head"><span>' + esc(island.name) + '</span><strong>' + label + '</strong></div>'
       + '<div class="bar" role="progressbar" aria-label="' + esc(island.name) + ': taxa de acerto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + value + '" aria-valuetext="' + (hasAccuracy ? label : 'Sem respostas') + '"><i style="width:' + value + '%"></i></div>'
       + '</div>';
@@ -605,6 +630,7 @@ function playerShell() {
     activeIsland = null;
     lastQuestion = null;
     feedback = '';
+    restoreDialogFocus($('#challenge'));
   });
 }
 
@@ -691,7 +717,7 @@ function playerUpdate() {
     const done = Boolean(progress.completedAt);
     const locked = session.status !== 'active' && !done;
     const statusText = done ? 'conquistada' : locked ? 'bloqueada' : 'por explorar';
-    return '<button type="button" class="pin ' + (done ? 'conquered' : '') + '" title="' + esc(island.name) + ' · ' + statusText + '" aria-label="Ilha ' + island.id + ': ' + esc(island.name) + ' — ' + statusText + '" data-island="' + island.id + '" style="left:' + (50 + 35 * Math.cos(angle)).toFixed(2) + '%;top:' + (50 + 35 * Math.sin(angle)).toFixed(2) + '%" ' + (locked ? 'disabled' : '') + '>'
+    return '<button type="button" class="pin ' + (done ? 'conquered' : '') + '" title="' + esc(island.name) + ' · ' + statusText + '" aria-label="Ilha ' + island.id + ': ' + esc(island.name) + ' — ' + statusText + '" data-island="' + island.id + '" style="left:' + (50 + 38 * Math.cos(angle)).toFixed(2) + '%;top:' + (50 + 38 * Math.sin(angle)).toFixed(2) + '%" ' + (locked ? 'disabled' : '') + '>'
       + '<span class="pin-num" aria-hidden="true">' + island.id + '</span>'
       + (done ? '<span class="pin-check" aria-hidden="true">✓</span>' : '')
       + '</button>';
@@ -742,7 +768,8 @@ async function nextQuestion(id) {
   const dialog = $('#challenge');
   const body = $('#challenge-body');
   body.innerHTML = '<div class="challenge-loading" role="status"><span class="spinner" aria-hidden="true"></span><h2 id="challenge-title" class="sr-only">A carregar desafio</h2><p>A carregar desafio…</p></div>';
-  if (!dialog.open) dialog.showModal();
+  openDialog(dialog);
+  focusInDialog(dialog);
   try {
     const question = await api('question?island=' + id);
     if (activeIsland !== id) return;
@@ -755,6 +782,7 @@ async function nextQuestion(id) {
   } catch (error) {
     body.innerHTML = '<div class="challenge-error" role="alert"><p class="eyebrow">Não foi possível abrir o desafio</p><h2 id="challenge-title">Tenta novamente</h2><p class="muted">' + esc(error.message) + '</p><button type="button" class="secondary" id="close-q">Fechar</button></div>';
     $('#close-q').onclick = () => dialog.close();
+    focusInDialog(dialog);
   }
 }
 
@@ -780,6 +808,7 @@ function renderQuestion() {
       <div class="challenge-actions"><button type="submit" class="primary">Validar resposta</button></div>
     </form>`;
   $('#close-q').onclick = () => $('#challenge').close();
+  focusInDialog($('#challenge'));
   $('#answer-form').onsubmit = (event) => {
     event.preventDefault();
     if (pending) return;
@@ -807,6 +836,7 @@ function renderQuestion() {
           $('#challenge-body').innerHTML = '<div class="challenge-result"><p class="eyebrow">RESPOSTA CORRETA</p><h2 id="challenge-title">Muito bem!</h2><p>' + esc(result.explanation) + '</p><div class="challenge-actions"><button type="button" id="next-q" class="primary">Próximo desafio</button></div></div>';
           $('#next-q').onclick = () => nextQuestion(id);
           lastQuestion = null;
+          focusInDialog($('#challenge'));
         } else {
           feedback = result.explanation;
           renderQuestion();
@@ -836,7 +866,8 @@ function showCompleted(id) {
       </div>
       <div id="badge-model" hidden></div>
     </div>`;
-  if (!dialog.open) dialog.showModal();
+  openDialog(dialog);
+  focusInDialog(dialog);
   $('#close-q').onclick = () => dialog.close();
   $('#badge3d').onclick = () => {
     const area = $('#badge-model');

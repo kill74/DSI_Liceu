@@ -35,7 +35,9 @@ function build(){
    base.classList.add('selectable');for(const child of upper.children)child.classList.add('selectable');
  });paint();
 }
-function paint(){if(!map||!latest)return;for(const i of latest.catalogue){const el=document.getElementById('terrain-'+i.id);if(el)el.setAttribute('color',latest.progress[i.id]?.completedAt?'#36e594':i.color);}}
+// Cor de conquista na cena 3D — tom saturado derivado de --mint (style.css) para ler sobre o terreno.
+const DONE_COLOR='#36e594';
+function paint(){if(!map||!latest)return;for(const i of latest.catalogue){const el=document.getElementById('terrain-'+i.id);if(el)el.setAttribute('color',latest.progress[i.id]?.completedAt?DONE_COLOR:i.color);}}
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='state'){latest=e.data;build();paint();}});
 try{
  await load('https://aframe.io/releases/1.6.0/aframe.min.js');
